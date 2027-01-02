@@ -428,5 +428,38 @@ class TestCodeInterpreterDataPlaneExecute(unittest.TestCase):
                 self.assertEqual(body["command"], expected)
 
 
+class TestCodeInterpreterDataPlaneUploadFile(unittest.TestCase):
+    @patch("agentcube.clients.code_interpreter_data_plane.create_session")
+    def test_upload_file_passes_connect_and_read_timeout_tuple(self, mock_create_session):
+        from agentcube.clients.code_interpreter_data_plane import CodeInterpreterDataPlaneClient
+
+        session = Mock()
+        session.headers = requests.structures.CaseInsensitiveDict()
+        response = Mock(status_code=200)
+        response.json.return_value = {}
+        session.post.return_value = response
+        mock_create_session.return_value = session
+
+        client = CodeInterpreterDataPlaneClient(
+            session_id="active-session",
+            base_url="http://router/invocations/",
+            timeout=120,
+            connect_timeout=5,
+        )
+
+        with tempfile.NamedTemporaryFile(mode="w", suffix=".txt", delete=False) as tmp:
+            tmp.write("hello")
+            tmp_path = tmp.name
+
+        try:
+            result = client.upload_file(tmp_path, "test.txt")
+        finally:
+            os.unlink(tmp_path)
+
+        self.assertEqual(result, "test.txt")
+        session.post.assert_called_once()
+        self.assertEqual(session.post.call_args.kwargs["timeout"], (5, 120))
+
+
 if __name__ == "__main__":
     unittest.main()
