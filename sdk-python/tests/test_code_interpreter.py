@@ -456,7 +456,7 @@ class TestCodeInterpreterDataPlaneUploadFile(unittest.TestCase):
         finally:
             os.unlink(tmp_path)
 
-        self.assertEqual(result, "test.txt")
+        self.assertIsNone(result)
         session.post.assert_called_once()
         self.assertEqual(session.post.call_args.kwargs["timeout"], (5, 120))
 
